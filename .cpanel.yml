@@ -1,7 +1,7 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/fieldtrip/public_html/
+    - export DEPLOYPATH=/home/ycgvcxwf/public_html/
     # Deploy main files
     - /bin/cp index.html $DEPLOYPATH
     - /bin/cp app.js $DEPLOYPATH

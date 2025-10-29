@@ -1,0 +1,18 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/fieldtrip/public_html/
+    # Deploy main files
+    - /bin/cp index.html $DEPLOYPATH
+    - /bin/cp app.js $DEPLOYPATH
+    - /bin/cp styles.css $DEPLOYPATH
+    - /bin/cp copytexts.json $DEPLOYPATH
+    - /bin/cp fieldtrip.png $DEPLOYPATH
+    # Deploy images directory
+    - /bin/cp -R images $DEPLOYPATH
+    # Deploy font directory
+    - /bin/cp -R FONT $DEPLOYPATH
+    # Set proper permissions for web files
+    - /bin/chmod 644 $DEPLOYPATH/*.html $DEPLOYPATH/*.js $DEPLOYPATH/*.css $DEPLOYPATH/*.json $DEPLOYPATH/*.png
+    - /bin/chmod 755 $DEPLOYPATH/images $DEPLOYPATH/FONT
+    - /bin/chmod 644 $DEPLOYPATH/images/* $DEPLOYPATH/FONT/*

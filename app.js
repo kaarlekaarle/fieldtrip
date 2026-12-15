@@ -830,7 +830,8 @@ class FieldTripApp {
             // Content already initialized by initializeSection1ForReturn() - no additional animation needed
         } else if (this.currentSection === 2) {
             // Hide down arrow, show up arrow
-            this.arrowDown.classList.remove('nav-arrow--visible');
+            // 'fade-in' (left over from the intro animation) forces opacity: 1 !important
+            this.arrowDown.classList.remove('nav-arrow--visible', 'fade-in');
             this.arrowUp.classList.add('nav-arrow--visible');
             
             // Ensure down arrow is completely hidden on mobile
@@ -971,19 +972,19 @@ class FieldTripApp {
     /**
      * Ensure bottom arrow is visible and clickable on section 1
      * Idempotent and safe to call after transitions/overlays
+     *
+     * Visibility is driven only by the nav-arrow--visible class. Any inline
+     * overrides are cleared rather than set, because inline styles beat the
+     * CSS and would keep the arrow showing after it is hidden on section 2.
      */
     ensureBottomArrowVisibility() {
         if (!this.arrowDown) return;
         if (this.currentSection !== 1) return;
 
         this.arrowDown.classList.add('nav-arrow--visible');
-        this.arrowDown.style.pointerEvents = 'auto';
-        this.arrowDown.style.visibility = 'visible';
-        this.arrowDown.style.opacity = '1';
-        // Keep transform controlled by CSS class, but clear accidental inline transforms
-        this.arrowDown.style.removeProperty('transform');
-        // Maintain expected stacking without fighting CSS
-        this.arrowDown.style.zIndex = '100';
+        ['pointer-events', 'visibility', 'opacity', 'transform', 'z-index'].forEach(prop => {
+            this.arrowDown.style.removeProperty(prop);
+        });
     }
 
     /**

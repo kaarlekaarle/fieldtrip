@@ -840,12 +840,10 @@ class FieldTripApp {
             if (targetEl && targetEl.id === 'section-1') {
                 this.initializeSection1ForReturn();
             }
-            // The gallery has a clear white background: fade to white while it slides in,
-            // and back to cream as soon as we leave it (same fade as everything else)
+            // The gallery page has the same constant background as every other page
             if (enteringGallery) {
                 this.gallery.enter();
             }
-            document.documentElement.classList.toggle('gallery-open', enteringGallery);
 
             this.updateSections();
         }, 10);

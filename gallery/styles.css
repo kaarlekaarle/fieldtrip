@@ -44,14 +44,6 @@ body {
     background-color: var(--color-background);
 }
 
-/* Registering the background colour as a real <color> lets it fade (see :root.gallery-open below).
-   Browsers without @property simply switch colour instantly. */
-@property --color-background {
-    syntax: '<color>';
-    inherits: true;
-    initial-value: #d7d3c1;
-}
-
 /* === Design Tokens (Phase 5) === */
 :root {
     /* Spacing */
@@ -84,14 +76,6 @@ body {
     --animation-duration-fast: 0.4s;
     --animation-duration-slow: 1.2s;
     --animation-easing: cubic-bezier(0.4,0,0.2,1);
-
-    /* The page background fades with the same duration and easing as the content fades */
-    transition: --color-background var(--animation-duration) var(--animation-easing);
-}
-
-/* While the gallery is the current page the background is clear white (class set by app.js) */
-:root.gallery-open {
-    --color-background: #ffffff;
 }
 
 /* Main app container */
@@ -1094,9 +1078,6 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :root {
-        transition: none;
-    }
     .gallery__item,
     .gallery__item img,
     .gallery__photo img {

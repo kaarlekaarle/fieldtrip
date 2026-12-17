@@ -6,13 +6,13 @@
  * screen. Nothing scrolls: the photos are laid out to fill the window, and a
  * click grows one photo while the others move around it.
  *
- * app.js owns navigation, the slide between pages and the background fade.
+ * app.js owns navigation and the slide between pages (the page background stays the same everywhere).
  * This file builds the page, lays the photos out and handles clicks.
  *
  * Layout in short
  *  - grid:  a mosaic (no rows) grown from a random tree of cuts; random order,
  *           random group sizes, random cut directions, a random gap at every
- *           cut. It fills the window exactly, so the white border is the same all
+ *           cut. It fills the window exactly, so the empty border is the same all
  *           the way round, and every photo is then made 0-10% smaller at a
  *           random spot in its cell so the gaps vary a little.
  *  - zoom:  the clicked photo is centred at up to 85% of the viewport (smaller

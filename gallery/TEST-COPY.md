@@ -16,7 +16,7 @@ while the real site at `https://www.fieldtrip.fi/` is untouched.
 | File | Gallery copy differs by |
 | --- | --- |
 | `index.html` | gallery section, `gallery.js` script, `noindex` meta, `../` on the favicon and logo images |
-| `styles.css` | white-background fade and gallery styles, `../` on the font |
+| `styles.css` | gallery styles, `../` on the font |
 | `app.js` | gallery as a page in the flow (arrows, fade, keyboard), `../` on the illustration GIFs and `copytexts.json` |
 | `gallery.js` | new: grid, zoom and (phones, <= 768 px) swipe carousel |
 

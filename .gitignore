@@ -3,3 +3,10 @@
 node_modules/
 README.md
 CHANGELOG.md
+
+# Gallery sync: generated output and local secrets never go in git
+/gallery/
+tools/gallery-sync/config.json
+tools/gallery-sync/work/
+tools/gallery-sync/sync.lock
+service-account*.json

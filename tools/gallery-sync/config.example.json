@@ -1,0 +1,6 @@
+{
+  "drive_folder_id": "PASTE_THE_DRIVE_FOLDER_ID_HERE",
+  "service_account_key": "/home/CPANEL_USER/fieldtrip-gallery/service-account.json",
+  "output_dir": "/home/CPANEL_USER/public_html/gallery",
+  "public_base": "/gallery"
+}

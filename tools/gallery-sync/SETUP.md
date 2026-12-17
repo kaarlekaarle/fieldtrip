@@ -10,6 +10,11 @@ Drive folder -> sync.php (cron, on the hosting) -> public_html/gallery/manifest.
                                                    public_html/gallery/photos/*.webp
 ```
 
+`public_html/gallery/` also holds the gallery test copy of the site (`index.html` and
+friends, deployed from this repository's `gallery/` folder, see `gallery/TEST-COPY.md`).
+The sync only ever writes `manifest.json` and touches `photos/`, and the deploy only copies
+four named files, so the two never overwrite each other.
+
 Everything here is generic. The real folder ID, the key and the paths live only on
 the server, never in this repository.
 
@@ -53,9 +58,12 @@ Every 15 minutes, with output to a log file so cPanel does not e-mail every run:
 ## How the client uses it
 - **Add** a photo: drop a JPEG/PNG/WebP into the Drive folder.
 - **Remove** a photo: delete it from the folder.
-- **Order**: start the name with a 1-3 digit number: `01_sauna.jpg`, `02_lake.jpg`.
-  Unnumbered photos come after the numbered ones, alphabetically.
-  (A name that starts with a year, like `2026_09_23_...`, is not an order number.)
+- **Order**: the website shows the photos in a new random order every time the gallery
+  is opened, so the order in Drive does not matter for what visitors see. It matters for
+  one thing only: the gallery shows at most **30** photos, and when the folder holds more,
+  the first 30 in Drive order are used. To pick which ones, start the name with a 1-3 digit
+  number: `01_sauna.jpg`, `02_lake.jpg`. Unnumbered photos come after the numbered ones,
+  alphabetically. (A name that starts with a year, like `2026_09_23_...`, is not an order number.)
 - **Replace** a photo: upload a new file (or a new version); the site picks it up.
 - The file name, without the number and extension, is published in the manifest
   as the photo's `name`, so do not put anything private in file names.
@@ -83,5 +91,6 @@ Every 15 minutes, with output to a log file so cPanel does not e-mail every run:
   ]
 }
 ```
-The array order is the display order. Widths and heights are real, so a layout can
-reserve space before an image loads.
+The array order is the Drive order (the site shuffles it and keeps the first 30). Widths
+and heights are real, so a layout can reserve space before an image loads; the gallery page
+(`gallery.js`) lays out all photos from them without waiting for the images.

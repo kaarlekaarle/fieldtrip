@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="theme-color" content="#d7d3c1" id="theme-color-meta">
+    <!-- TEST COPY of the site with the gallery page: kept out of search engines. Images, font and texts
+         are shared with the live site one folder up (../). See TEST-COPY.md. -->
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/svg+xml" href="../images/Fieldtrip_favicon.svg">
+    
+    <!-- SEO Meta Tags -->
+    <title>Field Trip - Bespoke Experiences & Extraordinary Locations</title>
+    <meta name="description" content="Field Trip curates bespoke experiences and access to extraordinary locations.">
+    <meta name="keywords" content="field trip, bespoke experiences, extraordinary locations, curated experiences, luxury travel, unique experiences, finland, lapland, aurora borealis">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.fieldtrip.fi/">
+    <meta property="og:title" content="Field Trip curates bespoke experiences and access to extraordinary locations.">
+    <meta property="og:description" content="Field Trip curates bespoke experiences and access to extraordinary locations.">
+    <meta property="og:image" content="https://www.fieldtrip.fi/fieldtrip.png">
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://www.fieldtrip.fi/">
+    <meta property="twitter:title" content="Field Trip curates bespoke experiences and access to extraordinary locations.">
+    <meta property="twitter:description" content="Field Trip curates bespoke experiences and access to extraordinary locations.">
+    <meta property="twitter:image" content="https://www.fieldtrip.fi/fieldtrip.png">
+    
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://www.fieldtrip.fi/">
+    
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "Field Trip",
+      "url": "https://www.fieldtrip.fi",
+      "logo": "https://www.fieldtrip.fi/fieldtrip.png",
+      "description": "Field Trip curates bespoke experiences and access to extraordinary locations.",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+358-40-843-6023",
+        "contactType": "Customer Service",
+        "email": "jussi@fieldtrip.fi"
+      },
+      "sameAs": []
+    }
+    </script>
+    
+    <link rel="stylesheet" href="styles.css?v=131&t=20251027">
+</head>
+<body>
+    <!-- Main container to prevent scrolling -->
+    <div class="app-container">
+        <!-- Section 1: Landing/Intro -->
+        <section class="section section--active" id="section-1" data-section="1">
+            <div class="layout-container">
+                <!-- Row 1: Logo -->
+                <div class="row row-1">
+                    <img src="../fieldtrip.png" alt="FieldTrip" class="section__logo">
+                </div>
+                
+                <!-- Row 2: Description -->
+                <div class="row row-2">
+                    <p class="section__description" id="section1-description"></p>
+                </div>
+                
+                <!-- Row 3: Animation (flexible height) -->
+                <div class="row row-3">
+                    <div class="illustration-container">
+                        <img id="random-illustration" src="" alt="FieldTrip Illustration" class="illustration">
+                    </div>
+                </div>
+                
+                <!-- Row 4: CTA Button -->
+                <div class="row row-4">
+                    <button class="cta-button" id="request-references"></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Gallery: sits between the front page and the text page. Filled from /gallery/manifest.json
+             by gallery.js. It stays hidden and out of the page flow until photos have loaded, so if the
+             manifest is missing or empty the site behaves exactly as before. -->
+        <section class="section section--gallery section--unavailable" id="section-gallery" data-section="gallery" aria-label="Gallery" inert>
+            <div class="gallery" id="gallery"></div>
+        </section>
+
+        <!-- Section 2: Content/Experience (the text page) -->
+        <section class="section" id="section-2" data-section="2">
+            <div class="layout-container">
+                <!-- Row 1: Logo -->
+                <div class="row row-1">
+                    <img src="../fieldtrip.png" alt="FieldTrip" class="section__logo section__logo--header">
+                </div>
+                
+                <!-- Row 2: Empty -->
+                <div class="row row-2">
+                </div>
+                
+                <!-- Row 3: Text -->
+                <div class="row row-3">
+                    <div class="text-block" id="section2-text">
+                    </div>
+                </div>
+                
+                <!-- Row 4: Contact Button -->
+                <div class="row row-4">
+                    <button class="cta-button" id="contact-us"></button>
+                </div>
+                
+                <!-- Row 5: Empty (spacing) -->
+                <div class="row row-5">
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Navigation Arrows (outside sections so they don't move during transitions) -->
+    <button class="nav-arrow nav-arrow--down" id="arrow-down" aria-label="Go to next section">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6,9 12,15 18,9"></polyline>
+        </svg>
+    </button>
+    
+    <button class="nav-arrow nav-arrow--up" id="arrow-up" aria-label="Go to previous section">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="18,15 12,9 6,15"></polyline>
+        </svg>
+    </button>
+
+    <!-- Contact Overlay -->
+    <div class="contact-overlay" id="contact-overlay">
+        <div class="overlay-background"></div>
+        <button class="overlay-close" id="overlay-close" aria-label="Close contact information">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </button>
+        <div class="contact-info">
+            <p class="contact-intro" id="contact-intro"></p>
+            <div class="contact-details">
+                <a href="" class="contact-email" id="contact-email"></a>
+                <span class="contact-phone" id="contact-phone"></span>
+            </div>
+        </div>
+    </div>
+
+    <script src="gallery.js?v=23"></script>
+    <script src="app.js?v=53"></script>
+</body>
+</html>

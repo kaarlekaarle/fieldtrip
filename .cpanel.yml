@@ -12,6 +12,12 @@ deployment:
     - /bin/cp -R images $DEPLOYPATH
     # Deploy font directory
     - /bin/cp -R FONT $DEPLOYPATH
+    # Test copy of the site with the gallery page -> public_html/gallery/ (see gallery/TEST-COPY.md).
+    # The gallery sync writes manifest.json and photos/ into that same folder, so only these four
+    # files are copied and nothing in the folder is ever deleted or re-permissioned wholesale.
+    - /bin/mkdir -p $DEPLOYPATH/gallery
+    - /bin/cp gallery/index.html gallery/app.js gallery/gallery.js gallery/styles.css $DEPLOYPATH/gallery/
+    - /bin/chmod 644 $DEPLOYPATH/gallery/index.html $DEPLOYPATH/gallery/app.js $DEPLOYPATH/gallery/gallery.js $DEPLOYPATH/gallery/styles.css
     # Set proper permissions for web files
     - /bin/chmod 644 $DEPLOYPATH/*.html $DEPLOYPATH/*.js $DEPLOYPATH/*.css $DEPLOYPATH/*.json $DEPLOYPATH/*.png
     # Folders 755, files 644 (a blanket 644 on images/* strips the execute bit

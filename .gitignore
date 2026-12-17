@@ -4,8 +4,10 @@ node_modules/
 README.md
 CHANGELOG.md
 
-# Gallery sync: generated output and local secrets never go in git
-/gallery/
+# Gallery sync: generated output and local secrets never go in git.
+# (gallery/ itself is the test copy of the site; only what the sync writes into it stays out of git)
+/gallery/manifest.json
+/gallery/photos/
 tools/gallery-sync/config.json
 tools/gallery-sync/work/
 tools/gallery-sync/sync.lock

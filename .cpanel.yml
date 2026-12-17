@@ -14,5 +14,7 @@ deployment:
     - /bin/cp -R FONT $DEPLOYPATH
     # Set proper permissions for web files
     - /bin/chmod 644 $DEPLOYPATH/*.html $DEPLOYPATH/*.js $DEPLOYPATH/*.css $DEPLOYPATH/*.json $DEPLOYPATH/*.png
-    - /bin/chmod 755 $DEPLOYPATH/images $DEPLOYPATH/FONT
-    - /bin/chmod 644 $DEPLOYPATH/images/* $DEPLOYPATH/FONT/*
+    # Folders 755, files 644 (a blanket 644 on images/* strips the execute bit
+    # from subfolders such as images/Stills, so the next deploy fails to copy into them)
+    - /usr/bin/find $DEPLOYPATH/images $DEPLOYPATH/FONT -type d -exec /bin/chmod 755 {} +
+    - /usr/bin/find $DEPLOYPATH/images $DEPLOYPATH/FONT -type f -exec /bin/chmod 644 {} +

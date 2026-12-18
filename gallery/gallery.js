@@ -81,10 +81,10 @@
         slideWidth: 0.8,          // the photo on screen is this share of the window width ...
         slideGap: 0.05,           // ... with this share of white between slides (so 5% slivers of the neighbours show)
         landscapeMin: 1.2,        // width/height from which a photo counts as landscape (and may share a slide)
-        swipeShare: 0.12,         // a swipe longer than this share of a slide moves on ...
-        swipeSpeed: 0.3,          // ... or a faster one than this many px per ms ...
-        swipeMin: 24,             // ... but never one shorter than this many px (a twitch is not a swipe)
-        slideMs: 450,             // time to settle on the next slide
+        swipeShare: 0.12,         // the photo changes as soon as a drag is this share of a slide long ...
+        swipeSpeed: 0.3,          // ... or when a shorter one is lifted faster than this many px per ms ...
+        swipeMin: 24,             // ... but never for less than this many px (a twitch is not a swipe)
+        fadeDrift: 0.15,          // sideways travel of the change, as a share of one slide's width (about 50 px on a phone)
         preloadAhead: 2           // load this many slides to either side of the one on screen
     };
 
@@ -113,10 +113,6 @@
 
     function mod(n, m) {
         return ((n % m) + m) % m;
-    }
-
-    function easeInOut(t) {
-        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     }
 
     function fitInside(ratio, maxW, maxH) {
@@ -790,7 +786,9 @@
             this.pos = 0;             // position in the loop, in slides (fractional while moving)
             this.index = 0;           // slide on screen
             this.pitch = 1;           // distance between neighbouring slides, in px
-            this.anim = 0;
+            this.strip = null;        // the element holding all slides (it is what fades)
+            this.ghosts = [];         // frozen copies of the previous view, fading out
+            this.hovered = null;      // desktop: the photo under the mouse
         }
 
         /** Fetch the manifest and build the tiles. Resolves true when there is something to show. Never throws. */
@@ -844,6 +842,8 @@
                     if (e.detail > 0) el.blur(); // a mouse click should not leave a focus ring behind
                     this.onItemClick(i);
                 });
+                el.addEventListener('pointerenter', (e) => this.onHover(el, e));
+                el.addEventListener('pointerleave', () => this.onHoverEnd(el));
                 this.root.appendChild(el);
                 return { data, el, img, hiRes: false, revertTimer: null };
             });
@@ -957,8 +957,9 @@
             this.active = false;
             window.removeEventListener('resize', this.onResize);
             document.removeEventListener('keydown', this.onKey);
-            cancelAnimationFrame(this.anim);
-            this.anim = 0;
+            this.ghosts.forEach((g) => g.remove());
+            this.ghosts = [];
+            this.clearHover();
             this.bigIndex = -1;
             this.items.forEach((it) => {
                 it.el.setAttribute('aria-expanded', 'false');
@@ -1036,8 +1037,11 @@
             const slides = this.plan.slides;
             // The loop needs at least three slides to have a neighbour on either side; with two, show each twice.
             const list = slides.length === 2 ? slides.concat(slides) : slides;
-            this.loops = list.length > 1;
             this.carouselEl.textContent = '';
+            this.strip = document.createElement('div');
+            this.strip.className = 'gallery__strip';
+            this.carouselEl.appendChild(this.strip);
+            this.ghosts = [];
             this.vslides = list.map((photos, k) => {
                 const el = document.createElement('div');
                 el.className = 'gallery__slide';
@@ -1053,13 +1057,11 @@
                     el.appendChild(box);
                     return { box, img, i };
                 });
-                this.carouselEl.appendChild(el);
+                this.strip.appendChild(el);
                 return { el, boxes };
             });
             this.pos = 0;
             this.index = 0;
-            cancelAnimationFrame(this.anim);
-            this.anim = 0;
         }
 
         /** Size every slide for the current window, then place them around the one on screen. */
@@ -1095,11 +1097,11 @@
             this.loadAround();
         }
 
-        /** Place every slide by how far it is from the current position (the loop wraps around). */
+        /** Place every slide by how far it is from the one on screen (the loop wraps around). */
         render() {
             const V = this.vslides.length;
             this.vslides.forEach((vs, k) => {
-                let d = V > 1 ? mod(k - this.pos, V) : 0;
+                let d = V > 1 ? mod(k - this.index, V) : 0;
                 if (d > V / 2) d -= V;
                 vs.el.style.transform = 'translate3d(' + (d * this.pitch).toFixed(2) + 'px,0,0)';
                 vs.el.style.visibility = Math.abs(d) < 1.6 ? 'visible' : 'hidden';
@@ -1119,43 +1121,61 @@
             this.vslides.forEach((vs, k) => vs.el.setAttribute('aria-hidden', k === this.index ? 'false' : 'true'));
         }
 
-        /** Glide to slide position `target` (may be outside 0..V-1: it wraps when done). */
-        animateTo(target) {
-            cancelAnimationFrame(this.anim);
+        /**
+         * Show slide `index` with the site's fade (same 0.8 s and easing as the front page) but sideways: the
+         * photo on screen fades out while drifting off in the direction of the swipe, and the next one fades
+         * in from the opposite side. `dir` is 1 when moving on (old leaves to the left, new arrives from the
+         * right) and -1 when going back. The outgoing view is a frozen copy of the strip, so quick swipes overlap.
+         */
+        goTo(index, dir) {
             const V = this.vslides.length;
-            const from = this.pos;
+            if (!this.carouselOn || V < 2) return;
+            index = mod(index, V);
+            if (index === this.index) return;
+            if (!dir) dir = mod(index - this.index, V) <= V / 2 ? 1 : -1;
+            const drift = Math.round(CONFIG.fadeDrift * this.pitch);
             const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const ms = reduce ? 0 : CONFIG.slideMs * Math.min(1, Math.max(0.4, Math.abs(target - from)));
-            const t0 = performance.now();
-            const finish = () => {
-                this.pos = mod(target, V);
-                this.index = mod(Math.round(this.pos), V);
-                this.anim = 0;
-                this.render();
-                this.loadAround();
-            };
-            if (!(ms > 0)) {
-                finish();
-                return;
+            const strip = this.strip;
+            let ghost = null;
+            if (!reduce) {
+                const now = getComputedStyle(strip);
+                ghost = strip.cloneNode(true);
+                ghost.classList.add('gallery__strip--ghost');
+                ghost.setAttribute('aria-hidden', 'true');
+                ghost.style.transition = 'none';
+                ghost.style.opacity = now.opacity;       // carry on from wherever the last fade had got to
+                ghost.style.transform = now.transform;
+                this.carouselEl.appendChild(ghost);
+                this.ghosts.push(ghost);
+                while (this.ghosts.length > 3) this.ghosts.shift().remove();
+                strip.style.transition = 'none';
+                strip.style.opacity = '0';
+                strip.style.transform = 'translateX(' + (dir * drift) + 'px)';
             }
-            const frame = (now) => {
-                const t = Math.min(1, (now - t0) / ms);
-                this.pos = from + (target - from) * easeInOut(t);
-                this.index = mod(Math.round(this.pos), V);
-                this.render();
-                if (t < 1) {
-                    this.anim = requestAnimationFrame(frame);
-                } else {
-                    finish();
-                }
+            this.index = index;
+            this.pos = index;
+            this.render();
+            this.loadAround();
+            if (!ghost) return;
+            void strip.offsetWidth;                      // settle the starting states, then let the CSS transition run
+            ghost.style.transition = '';
+            strip.style.transition = '';
+            ghost.style.opacity = '0';
+            ghost.style.transform = 'translateX(' + (-dir * drift) + 'px)';
+            strip.style.opacity = '1';
+            strip.style.transform = 'translateX(0)';
+            const done = () => {
+                clearTimeout(timer);
+                ghost.remove();
+                this.ghosts = this.ghosts.filter((g) => g !== ghost);
             };
-            this.anim = requestAnimationFrame(frame);
+            ghost.addEventListener('transitionend', (e) => { if (e.target === ghost && e.propertyName === 'opacity') done(); });
+            const timer = setTimeout(done, 2000);       // safety net, in case the browser never reports the end
         }
 
-        /** Move one slide on (direction 1) or back (-1); does nothing while one is already moving. */
+        /** One photo on (direction 1) or back (-1). */
         step(direction) {
-            if (!this.carouselOn || this.vslides.length < 2 || this.anim) return;
-            this.animateTo(Math.round(this.pos) + direction);
+            this.goTo(this.index + direction, direction);
         }
 
         onKey(e) {
@@ -1169,20 +1189,18 @@
             }
         }
 
-        /** Drag with a finger (or mouse): follow it, then settle on the next or the same slide. */
+        /** A swipe (finger or mouse) changes the photo once it is long enough, or short but quick. */
         bindCarousel() {
             const el = this.carouselEl;
             let drag = null;
             el.addEventListener('pointerdown', (e) => {
                 if (!this.carouselOn || this.vslides.length < 2) return;
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
-                cancelAnimationFrame(this.anim);
-                this.anim = 0;
-                drag = { id: e.pointerId, x: e.clientX, y: e.clientY, base: Math.round(this.pos), startPos: this.pos,
-                    moving: false, lastX: e.clientX, lastT: e.timeStamp, speed: 0 };
+                drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: e.timeStamp,
+                    speed: 0, moving: false, done: false };
             });
             el.addEventListener('pointermove', (e) => {
-                if (!drag || e.pointerId !== drag.id) return;
+                if (!drag || e.pointerId !== drag.id || drag.done) return;
                 const dx = e.clientX - drag.x;
                 const dy = e.clientY - drag.y;
                 if (!drag.moving) {
@@ -1198,22 +1216,20 @@
                 if (dt > 0) drag.speed = 0.7 * drag.speed + 0.3 * ((e.clientX - drag.lastX) / dt);
                 drag.lastX = e.clientX;
                 drag.lastT = e.timeStamp;
-                this.pos = clamp(drag.startPos - dx / this.pitch, drag.base - 1, drag.base + 1);
-                this.render();
+                if (Math.abs(dx) >= CONFIG.swipeShare * this.pitch) {
+                    drag.done = true;                    // long enough: change now, no need to wait for the finger to lift
+                    this.step(dx < 0 ? 1 : -1);          // dragging left shows the next photo
+                }
             });
             const end = (e) => {
                 if (!drag || e.pointerId !== drag.id) return;
                 const d = drag;
                 drag = null;
-                if (!d.moving) return;
+                if (!d.moving || d.done || e.type === 'pointercancel') return;
                 const dx = e.clientX - d.x;
-                let target = d.base;
-                const fast = Math.abs(d.speed) >= CONFIG.swipeSpeed;
-                if (e.type !== 'pointercancel' && (Math.abs(dx) >= CONFIG.swipeShare * this.pitch || (fast && Math.abs(dx) >= CONFIG.swipeMin))) {
-                    const dir = (fast ? d.speed : dx) < 0 ? 1 : -1;   // dragging left shows the next photo
-                    target = d.base + dir;
+                if (Math.abs(d.speed) >= CONFIG.swipeSpeed && Math.abs(dx) >= CONFIG.swipeMin) {
+                    this.step(d.speed < 0 ? 1 : -1);
                 }
-                this.animateTo(target);
             };
             el.addEventListener('pointerup', end);
             el.addEventListener('pointercancel', end);
@@ -1245,6 +1261,8 @@
                 s.top = r.y.toFixed(1) + 'px';
                 s.width = r.w.toFixed(1) + 'px';
                 s.height = r.h.toFixed(1) + 'px';
+                // hover lift: about 2.5 px of growth all round, whatever the photo's size (see styles.css)
+                s.setProperty('--lift', clamp(1 + 5 / Math.max(r.w, r.h), 1.012, 1.04).toFixed(3));
                 it.el.classList.toggle('gallery__item--big', i === this.bigIndex);
             });
             this.root.classList.toggle('gallery--open', this.isOpen());
@@ -1259,7 +1277,26 @@
             else this.open(i);
         }
 
+        /** Desktop hover on a small photo (CSS does the drawing): it grows very slightly, nothing else changes. */
+        onHover(el, e) {
+            if (e.pointerType !== 'mouse' || !this.active || el.classList.contains('gallery__item--big')) return;
+            if (this.hovered && this.hovered !== el) this.hovered.classList.remove('is-hover');
+            this.hovered = el;
+            el.classList.add('is-hover');
+        }
+
+        onHoverEnd(el) {
+            el.classList.remove('is-hover');
+            if (this.hovered === el) this.hovered = null;
+        }
+
+        clearHover() {
+            if (this.hovered) this.hovered.classList.remove('is-hover');
+            this.hovered = null;
+        }
+
         open(i) {
+            this.clearHover();
             const previous = this.bigIndex;
             this.bigIndex = i;
             this.items.forEach((it, n) => it.el.setAttribute('aria-expanded', n === i ? 'true' : 'false'));
@@ -1270,6 +1307,7 @@
 
         close() {
             if (!this.isOpen()) return;
+            this.clearHover();
             const previous = this.items[this.bigIndex];
             this.bigIndex = -1;
             this.items.forEach((it) => it.el.setAttribute('aria-expanded', 'false'));

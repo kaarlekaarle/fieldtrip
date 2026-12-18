@@ -1006,7 +1006,8 @@ a {
     transition: left var(--animation-duration) var(--animation-easing),
                 top var(--animation-duration) var(--animation-easing),
                 width var(--animation-duration) var(--animation-easing),
-                height var(--animation-duration) var(--animation-easing);
+                height var(--animation-duration) var(--animation-easing),
+                transform var(--animation-duration-fast) var(--animation-easing);
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -1055,6 +1056,19 @@ a {
     display: none;
 }
 
+/* The strip holds all slides and is what fades when the photo changes: the site's 0.8s fade, drifting
+   sideways (gallery.js sets the opacity/transform states, this just times them). */
+.gallery__strip {
+    position: absolute;
+    inset: 0;
+    transition: opacity var(--animation-duration) var(--animation-easing),
+                transform var(--animation-duration) var(--animation-easing);
+}
+
+.gallery__strip--ghost {
+    pointer-events: none;
+}
+
 .gallery__slide {
     position: absolute;
     will-change: transform;
@@ -1065,6 +1079,15 @@ a {
     left: 0;
     overflow: hidden;
     background: rgba(8, 53, 33, 0.04); /* barely-there placeholder while a photo loads */
+}
+
+/* Desktop mouse hover on a small photo: it grows very slightly, nothing else changes (class set by
+   gallery.js). The zoomed (big) photo is left alone. */
+@media (hover: hover) and (pointer: fine) {
+    .gallery__item.is-hover:not(.gallery__item--big) {
+        transform: scale(var(--lift, 1.03));
+        z-index: 3;
+    }
 }
 
 /* Used to place the photos without animating (on entering the page) */
@@ -1080,7 +1103,11 @@ a {
 @media (prefers-reduced-motion: reduce) {
     .gallery__item,
     .gallery__item img,
-    .gallery__photo img {
+    .gallery__photo img,
+    .gallery__strip {
         transition: none;
+    }
+    .gallery__item.is-hover:not(.gallery__item--big) {
+        transform: none;
     }
 }
